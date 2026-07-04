@@ -21,7 +21,7 @@ _base_retriever = PineconeHybridSearchRetriever(
     embeddings=embeddings,
     sparse_encoder=bm25,
     index=pinecone_index,
-    top_k=15,
+    top_k=8,
     alpha=0.5,
     text_key="text"
 )
@@ -95,7 +95,7 @@ advanced_retriever = MultiQueryRetriever(
 
 # Reranker: scores each retrieved doc against the query, keeps top 5
 _cross_encoder = HuggingFaceCrossEncoder(model_name="cross-encoder/ms-marco-MiniLM-L-6-v2")
-_reranker = CrossEncoderReranker(model=_cross_encoder, top_n=5)
+_reranker = CrossEncoderReranker(model=_cross_encoder, top_n=10)
 reranking_retriever = ContextualCompressionRetriever(
     base_compressor=_reranker,
     base_retriever=advanced_retriever,
