@@ -3,7 +3,9 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.output_parsers import BaseOutputParser
 from langchain.chains import create_history_aware_retriever, create_retrieval_chain
 from langchain.chains.combine_documents import create_stuff_documents_chain
-from langchain.retrievers import MultiQueryRetriever
+from langchain.retrievers import MultiQueryRetriever, ContextualCompressionRetriever
+from langchain.retrievers.document_compressors import CrossEncoderReranker
+from langchain_community.cross_encoders import HuggingFaceCrossEncoder
 from langchain_community.retrievers import PineconeHybridSearchRetriever
 from pinecone_utils import pinecone_index, embeddings, bm25  # reuse shared instances
 
@@ -91,6 +93,14 @@ advanced_retriever = MultiQueryRetriever(
     parser_key="lines",
 )
 
+# Reranker: scores each retrieved doc against the query, keeps top 5
+_cross_encoder = HuggingFaceCrossEncoder(model_name="cross-encoder/ms-marco-MiniLM-L-6-v2")
+_reranker = CrossEncoderReranker(model=_cross_encoder, top_n=5)
+reranking_retriever = ContextualCompressionRetriever(
+    base_compressor=_reranker,
+    base_retriever=advanced_retriever,
+)
+
 _scope_prompt = ChatPromptTemplate.from_template(
     "Classify the message below into exactly one of: 'rag', 'greeting', or 'out_of_scope'.\n\n"
     "DEFAULT RULE: When in doubt, always classify as 'rag'.\n\n"
@@ -156,6 +166,6 @@ def get_greeting_response(question: str) -> str:
 def get_rag_chain(model_name="gpt-4o-mini"):
     """Build a history-aware RAG chain using Pinecone hybrid retrieval with multi-query expansion."""
     llm = ChatOpenAI(model=model_name)
-    history_aware_retriever = create_history_aware_retriever(llm, advanced_retriever, contextualize_q_prompt)
+    history_aware_retriever = create_history_aware_retriever(llm, reranking_retriever, contextualize_q_prompt)
     question_answer_chain = create_stuff_documents_chain(llm, qa_prompt)
     return create_retrieval_chain(history_aware_retriever, question_answer_chain)
