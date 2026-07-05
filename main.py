@@ -9,8 +9,12 @@ import logging
 import shutil
 
 from fastapi.middleware.cors import CORSMiddleware
+from langchain.globals import set_llm_cache
+from langchain_community.cache import SQLiteCache
 
 logging.basicConfig(level=logging.INFO)
+
+set_llm_cache(SQLiteCache(database_path=os.environ.get("DB_PATH", "/data/rag_app.db").replace("rag_app.db", "llm_cache.db")))
 
 app = FastAPI()
 app.add_middleware(

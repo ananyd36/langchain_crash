@@ -33,17 +33,22 @@ def create_document_store():
 
 
 
-def get_chat_history(session_id):
+def get_chat_history(session_id, limit=10):
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute('SELECT user_query, gpt_response FROM application_logs WHERE session_id = ? ORDER BY created_at', (session_id,))
+    cursor.execute(
+        'SELECT user_query, gpt_response FROM application_logs '
+        'WHERE session_id = ? ORDER BY created_at DESC LIMIT ?',
+        (session_id, limit)
+    )
+    rows = cursor.fetchall()
+    conn.close()
     messages = []
-    for row in cursor.fetchall():
+    for row in reversed(rows):  # restore chronological order
         messages.extend([
             {"role": "human", "content": row['user_query']},
             {"role": "ai", "content": row['gpt_response']}
         ])
-    conn.close()
     return messages
 
 
