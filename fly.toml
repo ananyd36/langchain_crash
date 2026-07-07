@@ -18,13 +18,13 @@ primary_region = 'ord'
 
   [[http_service.checks]]
     grace_period = "30s"
-    interval = "5m"
+    interval = "2h"
     timeout = "10s"
     type = "http"
     path = "/health"
 
 [[vm]]
-  memory = '4gb'
+  memory = '3gb'
   cpu_kind = 'shared'
   cpus = 2
 
